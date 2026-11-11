@@ -1,3 +1,8 @@
+# Node hooks without their own pin would get nodeenv "latest", which broke
+# when Node 27.0.0-alpha shipped. Match CI's Node line.
+default_language_version:
+  node: "24.22.3"
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -100,7 +105,7 @@ repos:
         # this env installed Node 26, where a built-in global localStorage
         # shadows the one the jsdom environment installs — 61 DOM tests failed
         # on push while the same suite passed locally.
-        language_version: "24.19.0"
+        language_version: "24.22.3"
         additional_dependencies: ["vitest@4.1.10", "jsdom@29.1.1"]
         pass_filenames: false
         types_or: [javascript, jsx, ts, tsx]
