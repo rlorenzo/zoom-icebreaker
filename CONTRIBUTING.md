@@ -36,7 +36,7 @@ This project uses [uv](https://docs.astral.sh/uv/) for dependency management.
     npm test                      # web suite (vitest), if you touched the web assets
     ```
 
-    `pre-commit run --all` covers `ruff` (lint + format), `mypy` (strict),
+    `pre-commit run --all` covers `ruff` (lint + format), `ty` (types),
     `bandit` and `gitleaks` (security), `lizard` (complexity), `pylint`
     (duplicate code), `pytest`, `pymarkdown`, `biome`, and `html-validate`.
     See the [README's Development section](README.md#development) for the full
