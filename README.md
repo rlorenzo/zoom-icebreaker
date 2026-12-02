@@ -187,7 +187,7 @@ npm test                     # web: unit + jsdom integration (vitest)
 npm run coverage             # same, plus the coverage report fallow reads
 ```
 
-Tooling: ruff (lint + format), mypy (strict), bandit and gitleaks (security),
+Tooling: ruff (lint + format), ty (type check), bandit and gitleaks (security),
 lizard (complexity), pylint (duplicate code), pymarkdown (markdown), and
 pip-audit / npm audit for dependency CVEs — plus biome, html-validate, and
 fallow for the web assets. The slower gates (pip-audit, fallow, vitest) are
