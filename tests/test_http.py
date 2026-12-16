@@ -2,6 +2,7 @@
 ephemeral port and hit it with urllib (no extra deps)."""
 
 import json
+import os
 import re
 import threading
 import urllib.error
@@ -175,6 +176,17 @@ class TestStaticAssets:
             assert code == 200, name
             assert "javascript" in ctype
             assert raw
+
+    def test_pages_deploy_copies_every_module_app_js_imports(self):
+        # The hosted build has its own file list, so it can miss a module the
+        # local server has. theme.js did, and the 404 killed the live site.
+        with open(tracker.APP_JS, encoding="utf-8") as f:
+            names = re.findall(r'from "\./([\w.-]+\.js)"', f.read())
+        workflow = os.path.join(tracker.HERE, ".github", "workflows", "pages.yml")
+        with open(workflow, encoding="utf-8") as f:
+            copied = re.search(r"^\s*cp (index\.html .*) _site/$", f.read(), re.M)
+        assert names and copied
+        assert set(names) <= set(copied.group(1).split())
 
     def test_serves_styles_css(self, server):
         code, ctype, raw = _get_full(server + "/styles.css")
