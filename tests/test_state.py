@@ -259,7 +259,7 @@ class TestRandomize:
 
 
 class TestRemoveAndReset:
-    def test_remove_drops_participant_from_order_and_dict(self, state):
+    def test_remove_drops_participant_from_roster(self, state):
         state.sync_participants(
             [
                 {"name": "Alice", "is_host": False},
@@ -270,8 +270,48 @@ class TestRemoveAndReset:
         state.remove(pid)
         names = _names(state.snapshot())
         assert names == ["Bob"]
-        with state.lock:
-            assert pid not in state.participants
+
+    def test_removed_person_stays_gone_while_still_in_the_panel(self, state):
+        people = [{"name": n, "is_host": n == "Host"} for n in ("Host", "Al", "Bo")]
+        state.sync_participants(people)
+        state.remove(_pid_of(state, "Al"))
+        state.remove(_pid_of(state, "Host"))
+        state.sync_participants(people)
+        # Reordering rebuilds the full id list; it must not resurrect anyone.
+        state.set_order([])
+        state.randomize()
+        assert _names(state.snapshot()) == ["Bo"]
+        # Nor does dropping off the call and rejoining.
+        state.sync_participants([people[2]])
+        state.sync_participants(people)
+        assert _names(state.snapshot()) == ["Bo"]
+
+    def test_removing_one_namesake_keeps_the_other(self, state):
+        people = [{"name": "John Smith", "is_host": False}] * 2
+        state.sync_participants(people)
+        first, second = (p["id"] for p in state.snapshot()["participants"])
+        state.remove(first)
+        state.sync_participants(people)
+        left = state.snapshot()["participants"]
+        assert [(p["id"], p["present"]) for p in left] == [(second, True)]
+
+    def test_newcomer_does_not_inherit_a_removed_row(self, state):
+        # One out, one in looks like a rename; here it would hide the newcomer.
+        state.sync_participants([{"name": "Bot", "is_host": False}])
+        state.remove(_pid_of(state, "Bot"))
+        state.sync_participants([{"name": "Dana", "is_host": False}])
+        assert _names(state.snapshot()) == ["Dana"]
+
+    def test_removed_person_can_be_added_back_by_hand_or_reset(self, state):
+        people = [{"name": "Al", "is_host": False}]
+        state.sync_participants(people)
+        state.remove(_pid_of(state, "Al"))
+        state.add_manual("Al")
+        state.sync_participants(people)
+        assert _names(state.snapshot()) == ["Al"]
+        state.reset()
+        state.sync_participants(people)
+        assert _names(state.snapshot()) == ["Al"]
 
     def test_remove_unknown_pid_is_safe(self, state):
         # Should not raise.

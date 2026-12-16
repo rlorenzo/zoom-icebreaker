@@ -564,6 +564,7 @@ class State:
         self.started_at = time.time() * 1000
         self.participants: dict[str, Participant] = {}  # id -> participant
         self.order: list[str] = []  # list of pids in display order
+        self.removed: set[str] = set()  # auto-read pids the host dismissed
         self.prompt = ""  # the icebreaker question shown as page title
         self.clients: set[queue.Queue[str]] = set()  # one Queue per SSE client
         self._broadcast_lock = threading.Lock()  # serialises snapshot -> fan-out
@@ -600,11 +601,18 @@ class State:
         return pool
 
     def _vanished_present(self, claimed: set[str]) -> list[str]:
-        """Present auto-read participants who did not show up in this read."""
+        """Present auto-read participants who did not show up in this read.
+
+        Removed people don't count: if one left just as somebody else joined,
+        the newcomer would inherit the hidden row and never be seen.
+        """
         return [
             pid
             for pid, p in self.participants.items()
-            if self._is_ax(pid) and pid not in claimed and p["present"]
+            if self._is_ax(pid)
+            and pid not in claimed
+            and pid not in self.removed
+            and p["present"]
         ]
 
     def _apply_rename(self, paired: list[tuple[str | None, str]]) -> None:
@@ -732,7 +740,11 @@ class State:
 
     def snapshot(self) -> dict[str, object]:
         with self.lock:
-            by_id = {pid: dict(p) for pid, p in self.participants.items()}
+            by_id = {
+                pid: dict(p)
+                for pid, p in self.participants.items()
+                if pid not in self.removed
+            }
             ordered = [by_id[pid] for pid in self.order if pid in by_id]
             # Defensive: include any participant not in order at the end.
             # (Set membership: `pid in self.order` per participant would make
@@ -861,8 +873,17 @@ class State:
         self.broadcast()
 
     def remove(self, pid: str) -> None:
+        """Take someone off the roster until reset().
+
+        An auto-read row is hidden rather than deleted: the person is usually
+        still in Zoom's panel, so the next read has to find the row it belongs
+        to or it would add them straight back as a newcomer.
+        """
         with self.lock:
-            self.participants.pop(pid, None)
+            if self._is_ax(pid) and pid in self.participants:
+                self.removed.add(pid)
+            else:
+                self.participants.pop(pid, None)
             if pid in self.order:
                 self.order.remove(pid)
         self.broadcast()
@@ -872,6 +893,7 @@ class State:
         with self.lock:
             self.started_at = time.time() * 1000
             self.participants.clear()
+            self.removed.clear()
             self.order = []
         self.broadcast()
 
