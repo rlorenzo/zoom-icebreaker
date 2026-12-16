@@ -32,7 +32,7 @@ jobs:
       - name: Assemble site
         run: |
           mkdir _site
-          cp index.html styles.css app.js roster.js demo.js engine.js session.js _site/
+          cp index.html styles.css app.js roster.js demo.js engine.js session.js theme.js _site/
           # The typeface is self-hosted (see styles.css); without this the
           # hosted build 404s the woff2 and silently drops to system-ui.
           cp -R fonts _site/fonts
