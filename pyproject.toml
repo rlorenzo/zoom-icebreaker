@@ -24,6 +24,11 @@ dev = [
     "pip-audit>=2.7",
 ]
 
+# filelock is a transitive dev dependency (pre-commit, pip-audit). 4.3.0 fixes
+# 30 CVEs but needs Python 3.11+, so 3.10 stays on the older release.
+[tool.uv]
+constraint-dependencies = ["filelock==4.3.0 ; python_full_version >= '3.11'"]
+
 # --- Tool configuration ---------------------------------------------------
 
 [tool.ruff]
