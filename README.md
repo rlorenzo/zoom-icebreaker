@@ -96,7 +96,9 @@ phone width. The "introduced" toggle is always manual, by design: it's a
 judgement call only the host can make as people actually speak.
 
 You can always mix modes — let it auto-read and still add or remove people
-by hand.
+by hand. Anyone you remove stays off the list until you reset the session, even
+while they're still in the meeting. Removed someone by mistake? Add their name
+back by hand.
 
 ## Auto-reading Zoom
 
